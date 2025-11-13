@@ -1,0 +1,60 @@
+---
+title: "Guía de Migración de Ethereum a Aptos"
+description: "Comparación exhaustiva y guía de migración para desarrolladores de Ethereum que están haciendo la transición al desarrollo en la blockchain de Aptos"
+sidebar:
+  label: "Ethereum → Aptos"
+---
+
+Para aprender más sobre las diferencias y similitudes mira [Aptos Learn](https://learn.aptoslabs.com/en/tutorials/ethereum-to-aptos-guide/cheat-sheet?workshop=eth-to-aptos)
+
+### Resumen de Alto Nivel
+
+| Feature                    | Ethereum                                                                                                                       | Aptos                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Smart Contracts** | Solidity, EVM                                                                                                                  | Move, MoveVM                                                                                                                          |
+| **Beneficios** | Madurez, amplia adopción                                                                                                       | Escalabilidad, baja latencia, fees predecibles                                                                                        |
+| **Transaction Fees** | Variables, pueden ser altos                                                                                                    | Más bajos y predecibles                                                                                                               |
+| **Direcciones de Cuenta** | 160-bit                                                                                                                        | 256-bit                                                                                                                               |
+| **Estructura de Cuenta** | Balance en un solo campo, usa nonce                                                                                            | Módulos y recursos, usa sequence number                                                                                               |
+| **Data Storage** | Patricia Merkle Trees                                                                                                          | Global storage con recursos y módulos                                                                                                 |
+| **Enfoque de Storage** | Storage basado en contrato                                                                                                     | Mentalidad "Account centric" (centrada en la cuenta) para código y datos                                                              |
+| **Código de Ejemplo** | [ERC-20](https://github.com/OpenZeppelin/openzeppelin-contracts/tree/master/contracts/token/ERC20)                             | [Fungible Asset](https://github.com/aptos-labs/aptos-core/blob/main/aptos-move/framework/aptos-framework/sources/fungible_asset.move) |
+| **Caller ID** | `msg.sender`                                                                                                                   | Referencia `&signer`                                                                                                                  |
+| **Upgradeability** | Patrones de Proxy                                                                                                              | Upgrades directos de módulos                                                                                                          |
+| **Seguridad (Safety)** | Vulnerable a ataques como reentrancy                                                                                           | Mitiga vulnerabilidades comunes                                                                                                       |
+| **Tipo de Dispatch** | Dispatch dinámico                                                                                                              | Dispatch estático                                                                                                                     |
+| **Estándar FT** | [ERC-20](https://docs.openzeppelin.com/contracts/4.x/erc20)                                                                    | [Coin](/build/smart-contracts/aptos-coin) (legacy) y [Fungible Asset](/build/smart-contracts/fungible-asset)                        |
+| **Estándares NFT** | [ERC-721](https://docs.openzeppelin.com/contracts/4.x/erc721), [ERC-1155](https://docs.openzeppelin.com/contracts/4.x/erc1155) | [Digital Asset](/build/smart-contracts/digital-asset)                                                                                 |
+| **Interacción Blockchain** | [Librería Ethers.js](https://docs.ethers.org/v6/)                                                                              | [Aptos Typescript SDK](/build/sdks/ts-sdk)                                                                                            |
+
+<br />
+
+### Comparando Estándares de Token en Detalle
+
+|                        | Solidity                                                          | Move (Aptos)                                                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Estructura del Token** | Cada token es su propio contrato.                                   | Cada token es un `Coin` tipado o `FungibleAsset` usando un contrato único y reutilizable.                                                                             |
+| **Estándar del Token** | Debe cumplir con estándares como ERC20; las implementaciones pueden variar.   | Interfaz e implementación uniforme para todos los tokens.                                                                                                            |
+| **Almacenamiento del Balance** | Balances guardados en el contrato usando una estructura de mapping.            | **Balance Orientado a Recursos**: Balances guardados como un recurso en la cuenta del usuario. Los recursos no pueden ser creados arbitrariamente, asegurando la integridad del valor del token. |
+| **Mecanismo de Transferencia** | Los tokens se pueden transferir sin permiso explícito del receptor. | Excepto en casos específicos (como AptosCoin), los Tokens generalmente requieren la autoridad del `signer` del receptor para la transferencia.                                                |
+
+<br />
+
+### Comparando la EVM y la Move VM en Detalle
+
+- **EVM**: Conocida por su flexibilidad y dispatch dinámico, lo que permite una amplia gama de comportamientos en los smart contracts. Esta flexibilidad, sin embargo, puede llevar a complejidades en la ejecución paralela y operaciones de red.
+- **Move VM**: Se enfoca en la seguridad y eficiencia con un enfoque más integrado entre la VM y el lenguaje de programación. Su modelo de data storage permite una mejor paralelización, y su método de dispatch estático mejora la seguridad y la predictibilidad.
+
+<br />
+
+|                                 | EVM (Ethereum Virtual Machine)                                         | Move VM (Move Virtual Machine)                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Data Storage** | La data se almacena en el espacio de storage del smart contract.                  | La data se almacena a través de smart contracts, cuentas de usuario y objetos.                                                 |
+| **Paralelización** | La ejecución paralela es limitada debido al espacio de storage compartido.             | Mayor ejecución paralela habilitada gracias al diseño flexible de split storage.                                              |
+| **Integración de VM y Lenguaje** | Capas separadas para la EVM y lenguajes de smart contracts (ej. Solidity). | Integración fluida entre la capa de VM y el lenguaje Move, con funciones nativas escritas en Rust ejecutables en Move. |
+| **Operaciones Críticas de Red** | La implementación de operaciones de red puede ser compleja y menos directa.   | Operaciones críticas como la gestión del validator set implementadas nativamente en Move, permitiendo ejecución directa.     |
+| **Llamadas a Funciones** | El dispatch dinámico permite llamadas arbitrarias a smart contracts.            | El dispatch estático se alinea con un enfoque en seguridad y comportamiento predecible.                                          |
+| **Type Safety** | Los tipos de contrato proveen cierto nivel de type safety.                         | Los structs de módulos y genéricos en Move ofrecen un type safety robusto.                                                      |
+| **Transaction Safety** | Usa nonces para el ordenamiento y seguridad de transacciones.                       | Usa sequence numbers para el ordenamiento y seguridad de transacciones.                                                         |
+| **Storage Autenticado** | Sí, con storage de smart contract.                                      | Sí, aprovechando el modelo de recursos de Move.                                                                             |
+| **Accesibilidad de Objetos** | Los objetos no son accesibles globalmente; están atados al scope del smart contract.    | Accesibilidad global garantizada de objetos.                                                                        |
